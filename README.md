@@ -79,7 +79,7 @@ El script activará el entorno, levantará el servidor local y abrirá automáti
 
 #### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/TU_USUARIO/ender3-cura-optimizer.git
+git clone https://github.com/MatsNC/ender3-cura-optimizer.git
 cd ender3-cura-optimizer
 ```
 
