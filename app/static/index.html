@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ender 3 Cura Optimizer — Parámetros Óptimos de Impresión 3D</title>
+  <meta name="description" content="Analizador inteligente de archivos STL para Creality Ender 3. Genera recomendaciones precisas de corte y perfiles .curaprofile descargables.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Three.js + STLLoader + OrbitControls for 3D Bed Preview -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="logo-badge">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Ender 3 Cura Optimizer</h1>
+          <p class="subtitle">Análisis geométrico de STL y generación de perfiles calibrados para Creality Ender 3</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-tech">Ender 3 (Bowden 0.4mm)</span>
+        <span class="badge badge-accent">Cura 5.x Ready</span>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <div class="workspace-grid">
+      <!-- Left Column: Controls & 3D Preview -->
+      <section class="panel left-panel">
+        <div class="panel-header">
+          <h2>1. Cargar y Configurar Modelo</h2>
+          <div class="btn-sample-group">
+            <button id="btn-load-sample" class="btn-text" title="Probar con un cubo de calibración de 20mm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Cubo 20mm
+            </button>
+            <button id="btn-load-wedge" class="btn-text" title="Probar con una pieza alta / cuña asimétrica para auto-orientar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+              Pieza Asimétrica
+            </button>
+          </div>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dropzone" class="dropzone">
+          <input type="file" id="stl-file-input" accept=".stl" class="file-input-hidden">
+          <div class="dropzone-content">
+            <div class="upload-icon">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+                <path d="M12 12v9"></path>
+                <path d="m16 16-4-4-4 4"></path>
+              </svg>
+            </div>
+            <p class="dropzone-title">Arrastra tu archivo <strong>.STL</strong> aquí</p>
+            <p class="dropzone-sub">o haz clic para explorar en tu disco</p>
+            <span id="file-status" class="file-status">Ningún archivo cargado</span>
+          </div>
+        </div>
+
+        <!-- Configuration Form Options -->
+        <div class="config-grid">
+          <div class="input-group">
+            <label for="material-select">Filamento / Material</label>
+            <select id="material-select" class="form-control">
+              <option value="PLA" selected>PLA Estándar (200°C / 60°C)</option>
+              <option value="PLA+">PLA+ / PLA Pro (210°C / 60°C)</option>
+              <option value="PETG">PETG (235°C / 75°C - Retracción adaptada)</option>
+              <option value="TPU">TPU Flexible (220°C / Lento 25mm/s)</option>
+              <option value="ABS">ABS (235°C / 100°C - Requiere Cerramiento)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="goal-select">Objetivo de Impresión</label>
+            <select id="goal-select" class="form-control">
+              <option value="balanced" selected>Equilibrado (Capa 0.20mm - 20% Giroide)</option>
+              <option value="strength">Resistencia Mecánica (4 Paredes - 40% Giroide)</option>
+              <option value="detail">Alto Detalle / Figuras (Capa 0.12mm - 3 Paredes)</option>
+              <option value="speed">Rápido / Prototipado (Capa 0.28mm - 12% Rejilla)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="extruder-select">Tipo de Extrusor</label>
+            <select id="extruder-select" class="form-control">
+              <option value="bowden" selected>Ender 3 Bowden Estándar (Retr. 6.0mm @ 45mm/s)</option>
+              <option value="direct">Direct Drive Modificado (Retr. 0.8mm @ 40mm/s)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="cura-version-select">Versión de Ultimaker Cura</label>
+            <select id="cura-version-select" class="form-control">
+              <option value="5.0" selected>Cura 5.0 / 5.1 (setting_version 20)</option>
+              <option value="5.2">Cura 5.2 / 5.3 (setting_version 21)</option>
+              <option value="5.4">Cura 5.4 / 5.5 (setting_version 22)</option>
+              <option value="5.6">Cura 5.6 / 5.7 (setting_version 23)</option>
+              <option value="5.8">Cura 5.8+ (setting_version 25)</option>
+              <option value="4.x">Cura 4.12 / 4.13 (setting_version 19)</option>
+            </select>
+          </div>
+
+          <div class="input-group">
+            <label for="definition-select">Definición de Máquina Cura</label>
+            <select id="definition-select" class="form-control">
+              <option value="creality_base" selected>creality_base (Creality nativo)</option>
+              <option value="creality_ender3">creality_ender3 (Ender-3 específico)</option>
+              <option value="fdmprinter">fdmprinter (Universal FDM)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="btn-recalculate" class="btn-primary" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          Calcular Parámetros y Generar Perfil
+        </button>
+
+        <!-- 3D Bed Preview Container -->
+        <div class="preview-3d-wrapper">
+          <div class="preview-3d-header">
+            <span>Visualizador 3D (Cama Ender 3: 220×220 mm)</span>
+            <span class="preview-hint">Arrastra para rotar • Rueda para zoom</span>
+          </div>
+          <div id="canvas-container" class="canvas-container">
+            <div id="canvas-placeholder" class="canvas-placeholder">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                <line x1="7" y1="2" x2="7" y2="22"></line>
+                <line x1="17" y1="2" x2="17" y2="22"></line>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <line x1="2" y1="7" x2="7" y2="2"></line>
+                <line x1="17" y1="22" x2="22" y2="17"></line>
+                <line x1="17" y1="2" x2="22" y2="7"></line>
+                <line x1="2" y1="17" x2="7" y2="22"></line>
+              </svg>
+              <p>El modelo 3D aparecerá posicionado sobre la cama aquí</p>
+            </div>
+          </div>
+          
+          <!-- Orientation & Rotation Controls -->
+          <div class="orientation-toolbar">
+            <div class="toolbar-group">
+              <button id="btn-auto-orient" class="btn-action-primary" title="Calcular y aplicar la postura con mínimos voladizos y máxima estabilidad" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                Auto-Orientar
+              </button>
+              <button id="btn-reset-orient" class="btn-action" title="Restablecer a la orientación original del archivo" disabled>
+                Restablecer
+              </button>
+            </div>
+            <div class="toolbar-group">
+              <span class="toolbar-label">Girar:</span>
+              <button id="btn-rot-x" class="btn-action" title="Girar 90° en eje X" disabled>X +90°</button>
+              <button id="btn-rot-y" class="btn-action" title="Girar 90° en eje Y" disabled>Y +90°</button>
+              <button id="btn-rot-z" class="btn-action" title="Girar 90° en eje Z" disabled>Z +90°</button>
+            </div>
+            <div class="toolbar-group">
+              <button id="btn-download-stl" class="btn-action-accent" title="Descargar el modelo STL con la orientación actual para abrir en Cura" disabled>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Exportar STL
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Diagnostics, Parameters & Profile Download -->
+      <section class="panel right-panel">
+        <div class="panel-header">
+          <h2>2. Diagnóstico Geométrico y Configuración Cura</h2>
+          <button id="btn-download-profile" class="btn-download" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Descargar Perfil (.curaprofile)
+          </button>
+        </div>
+
+        <!-- Metrics Dashboard -->
+        <div id="metrics-dashboard" class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Dimensiones (X × Y × Z)</span>
+            <span id="metric-dim" class="metric-value">—</span>
+            <span id="metric-fit" class="metric-sub">Esperando modelo...</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Volumen y Peso Estimado</span>
+            <span id="metric-vol" class="metric-value">—</span>
+            <span id="metric-weight" class="metric-sub">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Estabilidad en Cama (Y-Axis)</span>
+            <span id="metric-stability" class="metric-value">—</span>
+            <span id="metric-adhesion" class="metric-sub">—</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Voladizos y Soportes</span>
+            <span id="metric-overhangs" class="metric-value">—</span>
+            <span id="metric-support-type" class="metric-sub">—</span>
+          </div>
+        </div>
+
+        <!-- Alerts / Advisories -->
+        <div id="alerts-container" class="alerts-container"></div>
+
+        <!-- Cura Settings Categorized View -->
+        <div class="settings-view-header">
+          <h3>Parámetros Recomendados para Ultimaker Cura</h3>
+          <span class="settings-tip">Configurados con base en las pruebas mecánicas de la Ender 3</span>
+        </div>
+
+        <div id="settings-accordion" class="settings-accordion">
+          <div class="empty-state">
+            <p>Carga un archivo STL para generar el desglose completo de parámetros clasificados por pestañas de Cura.</p>
+          </div>
+        </div>
+
+        <!-- Instructions Card -->
+        <div class="guide-card">
+          <div class="guide-header">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <strong>¿Cómo importar el archivo .curaprofile en Ultimaker Cura?</strong>
+          </div>
+          <ol class="guide-steps">
+            <li>Abre <strong>Ultimaker Cura</strong> con tu impresora <strong>Creality Ender 3</strong> seleccionada.</li>
+            <li>En el menú superior, ve a <strong>Ajustes (Settings)</strong> &gt; <strong>Perfil (Profile)</strong> &gt; <strong>Gestionar perfiles (Manage Profiles...)</strong>.</li>
+            <li>Haz clic en el botón <strong>Importar (Import)</strong> y selecciona el archivo <code>.curaprofile</code> ubicado en tu carpeta <strong>Descargas</strong> (<code>Downloads</code>).</li>
+            <li>Selecciona el perfil recién importado y haz clic en <strong>Activar (Activate)</strong>. ¡Listo para laminar y mandar a imprimir!</li>
+          </ol>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
