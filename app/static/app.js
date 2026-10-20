@@ -1,9 +1,13 @@
-// Ender 3 Cura Profile Optimizer Frontend Logic
+// Ender 3 & Creality K1 Cura Profile Optimizer Frontend Logic
 document.addEventListener("DOMContentLoaded", () => {
   // DOM Elements
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("stl-file-input");
   const fileStatus = document.getElementById("file-status");
+  const printerSelect = document.getElementById("printer-select");
+  const cardEnder3 = document.getElementById("card-ender3");
+  const cardK1 = document.getElementById("card-k1");
+  const selectedPrinterHint = document.getElementById("selected-printer-hint");
   const materialSelect = document.getElementById("material-select");
   const goalSelect = document.getElementById("goal-select");
   const extruderSelect = document.getElementById("extruder-select");
@@ -11,8 +15,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const definitionSelect = document.getElementById("definition-select");
   const btnRecalculate = document.getElementById("btn-recalculate");
   const btnDownloadProfile = document.getElementById("btn-download-profile");
+  const btnDownloadCreality = document.getElementById("btn-download-creality");
+  const btnCopyCloud = document.getElementById("btn-copy-cloud");
   const btnLoadSample = document.getElementById("btn-load-sample");
   const btnLoadWedge = document.getElementById("btn-load-wedge");
+  const badgePrinterDisplay = document.getElementById("badge-printer-display");
+  const bedDimensionLabel = document.getElementById("bed-dimension-label");
 
   // Orientation Toolbar Controls
   const btnAutoOrient = document.getElementById("btn-auto-orient");
@@ -56,6 +64,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnRotY) btnRotY.disabled = !enabled;
     if (btnRotZ) btnRotZ.disabled = !enabled;
     if (btnDownloadStl) btnDownloadStl.disabled = !enabled;
+  }
+
+  function setDownloadButtonsEnabled(enabled) {
+    if (btnDownloadProfile) btnDownloadProfile.disabled = !enabled;
+    if (btnDownloadCreality) btnDownloadCreality.disabled = !enabled;
+    if (btnCopyCloud) btnCopyCloud.disabled = !enabled;
   }
 
   // Initialize Three.js Bed Preview
@@ -306,6 +320,49 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Dedicated Printer Selection Handler
+  function setPrinter(printerId) {
+    const isK1 = printerId === "k1";
+    if (printerSelect) printerSelect.value = isK1 ? "k1" : "ender3";
+
+    if (cardEnder3 && cardK1) {
+      if (isK1) {
+        cardEnder3.classList.remove("active");
+        cardK1.classList.add("active");
+      } else {
+        cardK1.classList.remove("active");
+        cardEnder3.classList.add("active");
+      }
+    }
+
+    if (selectedPrinterHint) {
+      selectedPrinterHint.textContent = isK1 ? "Creality K1 (CoreXY) Seleccionada" : "Ender 3 (Bowden) Seleccionada";
+      selectedPrinterHint.style.color = isK1 ? "#c084fc" : "var(--accent-cyan)";
+    }
+
+    if (isK1) {
+      extruderSelect.value = "direct";
+      if (definitionSelect.value === "creality_ender3") {
+        definitionSelect.value = "creality_k1";
+      }
+      if (badgePrinterDisplay) badgePrinterDisplay.textContent = "Creality K1 (CoreXY 300mm/s)";
+      if (bedDimensionLabel) bedDimensionLabel.textContent = "Visualizador 3D (Cama Creality K1: 220×220 mm CoreXY PEI)";
+    } else {
+      extruderSelect.value = "bowden";
+      if (definitionSelect.value === "creality_k1") {
+        definitionSelect.value = "creality_base";
+      }
+      if (badgePrinterDisplay) badgePrinterDisplay.textContent = "Ender 3 (Bowden 0.4mm)";
+      if (bedDimensionLabel) bedDimensionLabel.textContent = "Visualizador 3D (Cama Ender 3: 220×220 mm)";
+    }
+
+    if (currentFile) triggerAnalysis();
+  }
+
+  if (cardEnder3) cardEnder3.addEventListener("click", () => setPrinter("ender3"));
+  if (cardK1) cardK1.addEventListener("click", () => setPrinter("k1"));
+  if (printerSelect) printerSelect.addEventListener("change", () => setPrinter(printerSelect.value));
+
   // Auto-Orient Button
   if (btnAutoOrient) {
     btnAutoOrient.addEventListener("click", async () => {
@@ -319,6 +376,7 @@ document.addEventListener("DOMContentLoaded", () => {
       formData.append("material", materialSelect.value);
       formData.append("goal", goalSelect.value);
       formData.append("extruder", extruderSelect.value);
+      formData.append("printer", printerSelect ? printerSelect.value : "ender3");
       formData.append("definition", definitionSelect.value);
 
       try {
@@ -342,7 +400,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         currentAnalysis = data;
         renderDashboard(data);
-        btnDownloadProfile.disabled = false;
+        setDownloadButtonsEnabled(true);
       } catch (err) {
         alert("Error al auto-orientar: " + err.message);
       } finally {
@@ -364,11 +422,15 @@ document.addEventListener("DOMContentLoaded", () => {
       btnDownloadStl.innerHTML = `Descargando...`;
 
       try {
+        const isK1 = printerSelect && printerSelect.value === "k1";
+        const machineTag = isK1 ? "K1" : "Ender3";
+
         const formData = new FormData();
         formData.append("file", currentFile);
         formData.append("rot_x", currentRotation.x);
         formData.append("rot_y", currentRotation.y);
         formData.append("rot_z", currentRotation.z);
+        formData.append("printer", printerSelect ? printerSelect.value : "ender3");
 
         const response = await fetch("/api/download-stl", {
           method: "POST",
@@ -382,7 +444,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const a = document.createElement("a");
         a.href = url;
         const baseName = currentFile.name.replace(/\.[^/.]+$/, "");
-        a.download = `${baseName}_Orientado_Ender3.stl`;
+        a.download = `${baseName}_Orientado_${machineTag}.stl`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -418,6 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
     formData.append("material", materialSelect.value);
     formData.append("goal", goalSelect.value);
     formData.append("extruder", extruderSelect.value);
+    formData.append("printer", printerSelect ? printerSelect.value : "ender3");
     formData.append("definition", definitionSelect.value);
     formData.append("cura_version", curaVersionSelect ? curaVersionSelect.value : "5.0");
     formData.append("rot_x", currentRotation.x);
@@ -438,7 +501,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const data = await response.json();
       currentAnalysis = data;
       renderDashboard(data);
-      btnDownloadProfile.disabled = false;
+      setDownloadButtonsEnabled(true);
     } catch (err) {
       alert("Error: " + err.message);
     } finally {
@@ -457,11 +520,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const mat = data.settings.material;
 
     // 1. Dimensions
+    const isK1 = (data.settings && data.settings.printer === "k1") || (printerSelect && printerSelect.value === "k1");
+    const printerName = isK1 ? "Creality K1" : "Ender 3";
+
     metricDim.textContent = `${geo.dimensions.x} × ${geo.dimensions.y} × ${geo.dimensions.z} mm`;
     if (geo.fits_ender3) {
-      metricFit.innerHTML = `<span style="color: var(--accent-emerald);">✔ Cabe en volumen Ender 3</span>`;
+      metricFit.innerHTML = `<span style="color: var(--accent-emerald);">✔ Cabe en volumen ${printerName} (220×220×250 mm)</span>`;
     } else if (geo.fits_with_rotation) {
-      metricFit.innerHTML = `<span style="color: var(--accent-amber);">⚠ Requiere rotación para caber</span>`;
+      metricFit.innerHTML = `<span style="color: var(--accent-amber);">⚠ Requiere rotación para caber en ${printerName}</span>`;
     } else {
       metricFit.innerHTML = `<span style="color: var(--accent-rose);">✖ Excede límites (220×220×250 mm)</span>`;
     }
@@ -472,11 +538,16 @@ document.addEventListener("DOMContentLoaded", () => {
     metricWeight.textContent = `~${weight} g en ${mat}`;
 
     // 3. Stability & Adhesion
-    const riskBadge = geo.stability_risk === "high" 
-      ? `<span style="color: var(--accent-rose);">Alto Riesgo (Ender 3)</span>`
-      : geo.stability_risk === "medium"
-      ? `<span style="color: var(--accent-amber);">Riesgo Moderado</span>`
-      : `<span style="color: var(--accent-emerald);">Estable</span>`;
+    let riskBadge;
+    if (isK1) {
+      riskBadge = `<span style="color: var(--accent-emerald);">Estable (CoreXY Z-Drop)</span>`;
+    } else {
+      riskBadge = geo.stability_risk === "high" 
+        ? `<span style="color: var(--accent-rose);">Alto Riesgo (Ender 3 Y-Axis)</span>`
+        : geo.stability_risk === "medium"
+        ? `<span style="color: var(--accent-amber);">Riesgo Moderado</span>`
+        : `<span style="color: var(--accent-emerald);">Estable</span>`;
+    }
     
     metricStability.innerHTML = riskBadge;
     metricAdhesion.textContent = `Adherencia: ${recs.summary.adhesion_type.toUpperCase()}`;
@@ -504,27 +575,45 @@ document.addEventListener("DOMContentLoaded", () => {
       alertsContainer.innerHTML += `
         <div class="alert-banner alert-danger">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          <div><strong>Aviso de Tamaño:</strong> La pieza mide ${geo.dimensions.x}×${geo.dimensions.y}×${geo.dimensions.z} mm y sobrepasa la cama útil de 220×220×250 mm de la Ender 3. Deberás escalarla o rotarla.</div>
+          <div><strong>Aviso de Tamaño:</strong> La pieza mide ${geo.dimensions.x}×${geo.dimensions.y}×${geo.dimensions.z} mm y sobrepasa el volumen de impresión de 220×220×250 mm. Deberás escalarla o rotarla.</div>
         </div>
       `;
     }
 
     if (geo.stability_risk === "high") {
-      alertsContainer.innerHTML += `
-        <div class="alert-banner alert-warning">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-          <div><strong>Aviso de Mecánica (Bed Slinger):</strong> La pieza es muy esbelta (relación de aspecto ${geo.aspect_ratio}). El movimiento brusco del eje Y de la Ender 3 puede despegarla. Se ha configurado automáticamente un <strong>Brim de 8 mm</strong>. Prueba pulsar <strong>Auto-Orientar</strong> para buscar una cara con mejor base.</div>
-        </div>
-      `;
+      if (isK1) {
+        alertsContainer.innerHTML += `
+          <div class="alert-banner alert-warning">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <div><strong>Estabilidad CoreXY (Creality K1):</strong> Pieza esbelta (relación de aspecto ${geo.aspect_ratio}). La cama sólo desciende en Z suavemente; no hay vibración por inercia en Y, por lo que las piezas altas tienen gran estabilidad natural sobre la plancha PEI flexible.</div>
+          </div>
+        `;
+      } else {
+        alertsContainer.innerHTML += `
+          <div class="alert-banner alert-warning">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <div><strong>Aviso de Mecánica (Bed Slinger):</strong> La pieza es muy esbelta (relación de aspecto ${geo.aspect_ratio}). El movimiento brusco del eje Y de la Ender 3 puede despegarla. Se ha configurado automáticamente un <strong>Brim de 8 mm</strong>. Prueba pulsar <strong>Auto-Orientar</strong> para buscar una cara con mejor base.</div>
+          </div>
+        `;
+      }
     }
 
     if (mat === "ABS") {
-      alertsContainer.innerHTML += `
-        <div class="alert-banner alert-warning">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          <div><strong>Aviso de Material (ABS):</strong> La Ender 3 no tiene cerramiento de fábrica. Imprimir ABS sin caja puede causar delaminación térmica. Usa ventilador al 0% y cerramiento si es posible.</div>
-        </div>
-      `;
+      if (isK1) {
+        alertsContainer.innerHTML += `
+          <div class="alert-banner alert-success">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 14 14"></polyline></svg>
+            <div><strong>Compatibilidad ABS (Creality K1):</strong> La K1 cuenta con cabina cerrada de serie y cama hasta 100°C. Óptima retención térmica para imprimir ABS sin warping ni delaminación.</div>
+          </div>
+        `;
+      } else {
+        alertsContainer.innerHTML += `
+          <div class="alert-banner alert-warning">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <div><strong>Aviso de Material (ABS en Ender 3):</strong> La Ender 3 no tiene cerramiento de fábrica. Imprimir ABS sin caja puede causar delaminación térmica. Usa ventilador al 0% y cerramiento si es posible.</div>
+          </div>
+        `;
+      }
     }
 
     // 6. Accordion with Sections
@@ -577,6 +666,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const geo = currentAnalysis.geometry;
     const settings = currentAnalysis.settings;
+    const isK1 = (settings.printer === "k1" || (printerSelect && printerSelect.value === "k1"));
+    const prefix = isK1 ? "Creality_K1" : "Ender3";
 
     btnDownloadProfile.disabled = true;
     const originalText = btnDownloadProfile.innerHTML;
@@ -587,6 +678,7 @@ document.addEventListener("DOMContentLoaded", () => {
       formData.append("material", settings.material);
       formData.append("goal", settings.goal);
       formData.append("extruder", settings.extruder);
+      formData.append("printer", settings.printer || (printerSelect ? printerSelect.value : "ender3"));
       formData.append("definition", definitionSelect ? definitionSelect.value : settings.definition);
       formData.append("cura_version", curaVersionSelect ? curaVersionSelect.value : "5.0");
       formData.append("aspect_ratio", geo.aspect_ratio);
@@ -594,7 +686,7 @@ document.addEventListener("DOMContentLoaded", () => {
       formData.append("stability_risk", geo.stability_risk);
       formData.append("requires_support", geo.overhangs.requires_support);
       formData.append("recommended_support_angle", geo.overhangs.recommended_support_angle);
-      formData.append("profile_name", `Ender3_${settings.material}_${settings.goal}`);
+      formData.append("profile_name", `${prefix}_${settings.material}_${settings.goal}`);
 
       const response = await fetch("/api/download-profile", {
         method: "POST",
@@ -607,7 +699,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const fileName = `Ender3_${settings.material}_${settings.goal.charAt(0).toUpperCase() + settings.goal.slice(1)}.curaprofile`;
+      const fileName = `${prefix}_${settings.material}_${settings.goal.charAt(0).toUpperCase() + settings.goal.slice(1)}.curaprofile`;
       a.download = fileName;
       document.body.appendChild(a);
       a.click();
@@ -619,7 +711,7 @@ document.addEventListener("DOMContentLoaded", () => {
         alertsContainer.insertAdjacentHTML("afterbegin", `
           <div class="alert-banner alert-success" style="animation: fadeIn 0.3s ease;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-            <div><strong>¡Perfil guardado!</strong> Se descargó en tu carpeta <code>Descargas</code> (<code>C:\\Users\\ADMIN\\Downloads\\${fileName}</code>). Listo para importar en Ultimaker Cura.</div>
+            <div><strong>¡Perfil guardado!</strong> Se descargó como <code>${fileName}</code>. Listo para importar en Ultimaker Cura.</div>
           </div>
         `);
       }
@@ -629,6 +721,118 @@ document.addEventListener("DOMContentLoaded", () => {
       btnDownloadProfile.disabled = false;
       btnDownloadProfile.innerHTML = originalText;
     }
+  });
+
+  // Download Creality Cloud / Print .json handler
+  if (btnDownloadCreality) {
+    btnDownloadCreality.addEventListener("click", async () => {
+      if (!currentAnalysis) return;
+
+      const geo = currentAnalysis.geometry;
+      const settings = currentAnalysis.settings;
+      const isK1 = (settings.printer === "k1" || (printerSelect && printerSelect.value === "k1"));
+      const prefix = isK1 ? "Creality_K1" : "Ender3";
+
+      btnDownloadCreality.disabled = true;
+      const originalText = btnDownloadCreality.innerHTML;
+      btnDownloadCreality.innerHTML = `<span class="spinner"></span> Descargando...`;
+
+      try {
+        const formData = new FormData();
+        formData.append("material", settings.material);
+        formData.append("goal", settings.goal);
+        formData.append("extruder", settings.extruder);
+        formData.append("printer", settings.printer || (printerSelect ? printerSelect.value : "ender3"));
+        formData.append("aspect_ratio", geo.aspect_ratio);
+        formData.append("base_contact_area", geo.base_contact_area_mm2);
+        formData.append("stability_risk", geo.stability_risk);
+        formData.append("requires_support", geo.overhangs.requires_support);
+        formData.append("recommended_support_angle", geo.overhangs.recommended_support_angle);
+
+        const response = await fetch("/api/download-creality-profile", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) throw new Error("Error al generar perfil para Creality Cloud");
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const fileName = `${prefix}_${settings.material}_${settings.goal.charAt(0).toUpperCase() + settings.goal.slice(1)}_CrealityPrint.json`;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+
+        if (alertsContainer) {
+          alertsContainer.insertAdjacentHTML("afterbegin", `
+            <div class="alert-banner alert-success" style="animation: fadeIn 0.3s ease;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <div><strong>¡Perfil Creality Cloud / Print guardado!</strong> Se descargó como <code>${fileName}</code>. Listo para importar en Creality Cloud o Creality Print.</div>
+            </div>
+          `);
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      } finally {
+        btnDownloadCreality.disabled = false;
+        btnDownloadCreality.innerHTML = originalText;
+      }
+    });
+  }
+
+  // Copy parameters for Creality Cloud Web handler
+  if (btnCopyCloud) {
+    btnCopyCloud.addEventListener("click", () => {
+      if (!currentAnalysis) return;
+      const recs = currentAnalysis.recommendations;
+      const summary = recs.summary;
+      const sec = recs.sections;
+
+      let text = `=== PARÁMETROS CREALITY CLOUD / PRINT ===\n`;
+      text += `Impresora: ${summary.printer}\n`;
+      text += `Material: ${summary.material}\n`;
+      text += `Objetivo: ${summary.profile_goal}\n\n`;
+
+      Object.entries(sec).forEach(([section, items]) => {
+        text += `[${section}]\n`;
+        Object.entries(items).forEach(([k, item]) => {
+          text += `• ${k}: ${item.value} ${item.unit || ""} (${item.desc})\n`;
+        });
+        text += `\n`;
+      });
+
+      navigator.clipboard.writeText(text).then(() => {
+        const orig = btnCopyCloud.innerHTML;
+        btnCopyCloud.innerHTML = `✔ Copiado!`;
+        setTimeout(() => { btnCopyCloud.innerHTML = orig; }, 2000);
+
+        if (alertsContainer) {
+          alertsContainer.insertAdjacentHTML("afterbegin", `
+            <div class="alert-banner alert-success" style="animation: fadeIn 0.3s ease;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <div><strong>¡Parámetros copiados al portapapeles!</strong> Puedes pegarlos directamente o consultarlos mientras configuras tu corte en Creality Cloud.</div>
+            </div>
+          `);
+        }
+      });
+    });
+  }
+
+  // Guide Tabs Handlers
+  document.querySelectorAll(".guide-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-tab");
+      document.querySelectorAll(".guide-tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".guide-pane").forEach(p => p.classList.remove("active"));
+
+      btn.classList.add("active");
+      const pane = document.getElementById(targetId);
+      if (pane) pane.classList.add("active");
+    });
   });
 
   // Initialize Three.js on load

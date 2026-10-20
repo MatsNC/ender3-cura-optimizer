@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Guía Creality Cloud - Exportación e Importación de Perfiles</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    @page {
+      size: A4;
+      margin: 10mm 12mm 10mm 12mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #1e293b;
+      background-color: #ffffff;
+      line-height: 1.42;
+      font-size: 12px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .header {
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.5px;
+      margin-bottom: 3px;
+    }
+
+    .header-left p {
+      font-size: 11.5px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .badge-tag {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .step-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0284c7;
+      border-radius: 6px;
+      padding: 9px 13px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .step-number {
+      background: #0284c7;
+      color: #ffffff;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    ul, ol {
+      padding-left: 18px;
+      margin-top: 4px;
+      margin-bottom: 4px;
+    }
+
+    li {
+      margin-bottom: 3px;
+      color: #334155;
+    }
+
+    strong {
+      color: #0f172a;
+    }
+
+    code {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .sub-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 7px 11px;
+      margin-top: 5px;
+      margin-bottom: 5px;
+    }
+
+    .sub-box-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #0369a1;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tip-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-left: 4px solid #16a34a;
+      border-radius: 5px;
+      padding: 7px 11px;
+      margin: 7px 0 2px 0;
+      color: #166534;
+      font-size: 11.5px;
+      page-break-inside: avoid;
+    }
+
+    .tip-box strong {
+      color: #14532d;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+      margin-bottom: 6px;
+      background: #ffffff;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+      font-size: 11.5px;
+      page-break-inside: avoid;
+    }
+
+    th {
+      background: #0f172a;
+      color: #f8fafc;
+      text-align: left;
+      padding: 6px 10px;
+      font-weight: 600;
+    }
+
+    td {
+      padding: 5px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #334155;
+    }
+
+    tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .footer {
+      margin-top: 14px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      color: #94a3b8;
+      font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <h1>Guía: Exportar e Importar Perfiles en Creality Cloud</h1>
+      <p>Procedimiento completo de calibración, laminación y verificación para Ender 3 y Creality K1</p>
+    </div>
+    <div class="badge-tag">Creality Cloud & Print</div>
+  </div>
+
+  <!-- PASO 1 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-number">1</div>
+      <div class="step-title">Exportar el archivo .json desde el Optimizador</div>
+    </div>
+    <ol>
+      <li><strong>Abrir el Optimizador:</strong> Ingresa en tu navegador a <code>http://127.0.0.1:8000</code> o ejecuta el archivo <code>iniciar.bat</code> / <code>CuraOptimizer.exe</code>.</li>
+      <li><strong>Seleccionar Impresora:</strong> Haz clic en la tarjeta superior según tu modelo:
+        <ul>
+          <li><strong>Creality Ender 3:</strong> Cinemática cartesiana (cama móvil en Y), 50–60 mm/s.</li>
+          <li><strong>Creality K1 / K1 Max:</strong> CoreXY de alta velocidad, hasta 300 mm/s.</li>
+        </ul>
+      </li>
+      <li><strong>Cargar el modelo y orientar:</strong> Arrastra tu archivo <code>.stl</code> a la zona de carga y presiona <strong>"Auto-Orientar"</strong> para minimizar voladizos y maximizar la superficie de contacto.</li>
+      <li><strong>Definir Material y Calidad:</strong> Elige tu filamento (PLA, PLA+, PETG, TPU, ABS) y objetivo (Equilibrado, Resistencia, Detalle o Rapidez).</li>
+      <li><strong>Descargar el archivo .json:</strong> En la sección inferior de exportación, haz clic en el botón:
+        <br><code>Creality Cloud / Print (.json)</code>
+        <br>Se descargará un archivo nombrado como:
+        <br><code>Ender3_PLA_Balanced_CrealityPrint.json</code> (o <code>Creality_K1_...</code>).
+      </li>
+    </ol>
+    <div class="tip-box">
+      <strong>Consejo:</strong> Haz clic también en el botón <strong>"Copiar"</strong> para llevar al portapapeles una copia ordenada de los valores clave (te servirá como referencia de comparación).
+    </div>
+  </div>
+
+  <!-- PASO 2 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-number">2</div>
+      <div class="step-title">Ingresar a Creality Cloud y preparar el área de trabajo</div>
+    </div>
+    <ol>
+      <li>Abre tu navegador e inicia sesión en <a href="https://www.crealitycloud.com" target="_blank" style="color: #0284c7; text-decoration: none; font-weight: 600;">crealitycloud.com</a> con tu usuario y contraseña.</li>
+      <li>En la barra de herramientas superior o menú lateral, haz clic en <strong>Workbench</strong> (Mesa de trabajo) o directamente en <strong>Cloud Slicer</strong> (Laminador en la nube).</li>
+      <li><strong>Subir el archivo 3D:</strong> Pulsa en <em>"Upload Model"</em> o arrastra el mismo archivo <code>.stl</code> analizado al centro del plato virtual.</li>
+      <li><strong>Asignar tu impresora:</strong> Asegúrate de seleccionar en la barra superior tu impresora vinculada (Ender 3 o Creality K1) con boquilla estándar de <code>0.4 mm</code>.</li>
+    </ol>
+  </div>
+
+  <!-- PASO 3 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-number">3</div>
+      <div class="step-title">Importar el archivo .json en Creality Cloud</div>
+    </div>
+    <p>Tienes dos formas de aplicar el perfil descargado:</p>
+    
+    <div class="sub-box">
+      <div class="sub-box-title">✔ Opción A: Desde la interfaz Web (Cloud Slicer)</div>
+      <ol>
+        <li>En el panel lateral derecho (donde se configuran los parámetros de laminación / <em>Slicing Settings</em>), ubica la lista desplegable de <strong>Presets / Perfiles</strong>.</li>
+        <li>Haz clic en el icono de <strong>Gestionar / Más opciones</strong> (representado por un engranaje o tres puntos <code>...</code>) y selecciona <strong>"Import Profile" (Importar Perfil)</strong>.</li>
+        <li>Selecciona el archivo <code>.json</code> descargado en el Paso 1.</li>
+        <li>En la lista de perfiles, selecciona el perfil recién importado para activarlo como predeterminado.</li>
+      </ol>
+    </div>
+
+    <div class="sub-box">
+      <div class="sub-box-title">✔ Opción B: Mediante Creality Print (Software de PC sincronizado con la Nube)</div>
+      <ol>
+        <li>Abre el software <strong>Creality Print</strong> (versión v4 o v5) en tu PC.</li>
+        <li>En la pestaña <strong>Prepare</strong>, dirígete a la sección <strong>Process (Procesos / Presets)</strong>.</li>
+        <li>Haz clic en el icono de <strong>Importar Preset</strong> (icono de flecha hacia abajo / carpeta) y elige tu archivo <code>.json</code>.</li>
+        <li>Al guardarlo, pulsa el icono de <strong>Sincronizar con la Nube (Cloud Sync)</strong>: quedará disponible de inmediato en Creality Cloud Web y en la app móvil.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- PASO 4 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-number">4</div>
+      <div class="step-title">Verificación: Cómo comprobar que se importó correctamente</div>
+    </div>
+    <p>Para confirmar al 100% que el perfil fue reconocido y cargó los valores óptimos, despliega las opciones avanzadas de Creality Cloud y coteja estos 5 parámetros fundamentales:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Parámetro en Creality Cloud</th>
+          <th>Valor Esperado (Ejemplo PLA)</th>
+          <th>Qué confirma</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Layer Height (Altura de capa)</strong></td>
+          <td><code>0.20 mm</code> (o <code>0.16 mm</code> para Detalle)</td>
+          <td>Se cargó correctamente la resolución vertical.</td>
+        </tr>
+        <tr>
+          <td><strong>Nozzle Temp & Bed Temp</strong></td>
+          <td>Boquilla: <code>200°C–220°C</code> / Cama: <code>55°C–60°C</code></td>
+          <td>Se aplicaron las propiedades térmicas del filamento.</td>
+        </tr>
+        <tr>
+          <td><strong>Print Speed (Velocidad de impresión)</strong></td>
+          <td>Ender 3: <code>50–60 mm/s</code><br>Creality K1: <code>250–300 mm/s</code></td>
+          <td>Reconoció los límites cinemáticos de tu máquina.</td>
+        </tr>
+        <tr>
+          <td><strong>Sparse Infill (Relleno)</strong></td>
+          <td><code>15%–20%</code> (Patrón Giroide o Grid)</td>
+          <td>Garantiza la densidad interna recomendada.</td>
+        </tr>
+        <tr>
+          <td><strong>Generate Support (Soportes)</strong></td>
+          <td>Activado / Desactivado según análisis</td>
+          <td>Aplica la necesidad real calculada según voladizos.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PASO 5 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-number">5</div>
+      <div class="step-title">Laminado y Validación Final (Slice & Preview)</div>
+    </div>
+    <ol>
+      <li>Haz clic en el botón azul o verde <strong>"Slice" (Laminar)</strong> en Creality Cloud.</li>
+      <li>Una vez finalizado el cálculo, cambia a la vista <strong>Preview (Previsualización de capas)</strong>:
+        <ul>
+          <li>Mueve el control deslizante vertical para revisar capa por capa las paredes, el relleno y los soportes.</li>
+          <li>Verifica que el tiempo estimado de impresión y el peso de filamento (gramos) sean coherentes.</li>
+        </ul>
+      </li>
+      <li><strong>¡Todo listo!</strong> Pulsa <strong>"Print"</strong> para enviar directamente a tu máquina por WiFi o haz clic en <strong>"Download G-code"</strong> para copiarlo a tu tarjeta microSD / pendrive.</li>
+    </ol>
+  </div>
+
+  <div class="footer">
+    <div>Ender 3 & Creality K1 Cura & Cloud Optimizer</div>
+    <div>Generado automáticamente en formato PDF de alta calidad</div>
+  </div>
+
+</body>
+</html>

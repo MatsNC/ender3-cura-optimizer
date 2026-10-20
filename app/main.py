@@ -1,5 +1,6 @@
 import io
 import os
+import sys
 from fastapi import FastAPI, File, UploadFile, Form, HTTPException, Response
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -14,13 +15,30 @@ from app.stl_analyzer import (
 )
 from app.rules_engine import generate_cura_recommendations
 from app.curaprofile_gen import build_curaprofile
+from app.creality_profile_gen import build_creality_json_profile
 
-app = FastAPI(title="Ender 3 Cura Profile Optimizer", version="1.1.0")
+app = FastAPI(title="Ender 3 & Creality K1 Cura & Creality Cloud Optimizer", version="1.3.0")
 
-# Static files directory
-STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+# Static files directory (supports PyInstaller --onefile / --onedir packaging)
+if getattr(sys, 'frozen', False):
+    BASE_DIR = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+    STATIC_DIR = os.path.join(BASE_DIR, "app", "static")
+    if not os.path.exists(STATIC_DIR):
+        STATIC_DIR = os.path.join(BASE_DIR, "static")
+else:
+    STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+
 if not os.path.exists(STATIC_DIR):
     os.makedirs(STATIC_DIR, exist_ok=True)
+
+@app.middleware("http")
+async def add_no_cache_headers(request, call_next):
+    response = await call_next(request)
+    if request.url.path.endswith((".html", ".js", ".css")) or request.url.path == "/":
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
 
 @app.post("/api/analyze")
 async def analyze_stl(
@@ -28,6 +46,7 @@ async def analyze_stl(
     material: str = Form("PLA"),
     goal: str = Form("balanced"),
     extruder: str = Form("bowden"),
+    printer: str = Form("ender3"),
     definition: str = Form("creality_base"),
     cura_version: str = Form("5.0"),
     rot_x: float = Form(0.0),
@@ -53,7 +72,8 @@ async def analyze_stl(
             geometry=geometry,
             material=material,
             quality_goal=goal,
-            extruder_type=extruder
+            extruder_type=extruder,
+            printer=printer
         )
         return {
             "status": "success",
@@ -63,6 +83,7 @@ async def analyze_stl(
                 "material": material,
                 "goal": goal,
                 "extruder": extruder,
+                "printer": printer,
                 "definition": definition,
                 "cura_version": cura_version,
                 "rot_x": rot_x,
@@ -79,6 +100,7 @@ async def auto_orient(
     material: str = Form("PLA"),
     goal: str = Form("balanced"),
     extruder: str = Form("bowden"),
+    printer: str = Form("ender3"),
     definition: str = Form("creality_base")
 ):
     """
@@ -101,7 +123,8 @@ async def auto_orient(
             geometry=best_geo,
             material=material,
             quality_goal=goal,
-            extruder_type=extruder
+            extruder_type=extruder,
+            printer=printer
         )
         return {
             "status": "success",
@@ -115,6 +138,7 @@ async def auto_orient(
                 "material": material,
                 "goal": goal,
                 "extruder": extruder,
+                "printer": printer,
                 "definition": definition
             }
         }
@@ -126,7 +150,8 @@ async def download_reoriented_stl(
     file: UploadFile = File(...),
     rot_x: float = Form(0.0),
     rot_y: float = Form(0.0),
-    rot_z: float = Form(0.0)
+    rot_z: float = Form(0.0),
+    printer: str = Form("ender3")
 ):
     """
     Applies current rotation and alignment to STL and returns a clean, centered binary STL.
@@ -140,8 +165,9 @@ async def download_reoriented_stl(
         rot_tris, rot_norms = rotate_and_align_geometry(triangles, normals, rot_x, rot_y, rot_z)
         
         base_name = os.path.splitext(file.filename)[0]
-        out_name = f"{base_name}_Orientado_Ender3.stl"
-        stl_bytes = serialize_binary_stl(rot_tris, rot_norms, f"Ender3 Optimized {base_name}")
+        machine_tag = "K1" if printer.lower() in ("k1", "creality_k1") else "Ender3"
+        out_name = f"{base_name}_Orientado_{machine_tag}.stl"
+        stl_bytes = serialize_binary_stl(rot_tris, rot_norms, f"{machine_tag} Optimized {base_name}")
 
         return StreamingResponse(
             io.BytesIO(stl_bytes),
@@ -156,6 +182,7 @@ async def download_profile(
     material: str = Form("PLA"),
     goal: str = Form("balanced"),
     extruder: str = Form("bowden"),
+    printer: str = Form("ender3"),
     definition: str = Form("creality_base"),
     cura_version: str = Form("5.0"),
     aspect_ratio: float = Form(1.0),
@@ -179,10 +206,13 @@ async def download_profile(
             geometry=fake_geometry,
             material=material,
             quality_goal=goal,
-            extruder_type=extruder
+            extruder_type=extruder,
+            printer=printer
         )
         
-        safe_name = f"Ender3_{material}_{goal.capitalize()}"
+        is_k1 = printer.lower() in ("k1", "creality_k1")
+        prefix = "Creality_K1" if is_k1 else "Ender3"
+        safe_name = f"{prefix}_{material}_{goal.capitalize()}"
         curaprofile_bytes = build_curaprofile(
             recommendations=recs,
             profile_name=safe_name,
@@ -216,6 +246,74 @@ async def download_profile(
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al generar perfil: {str(e)}")
+
+@app.post("/api/download-creality-profile")
+async def download_creality_profile(
+    material: str = Form("PLA"),
+    goal: str = Form("balanced"),
+    extruder: str = Form("bowden"),
+    printer: str = Form("ender3"),
+    aspect_ratio: float = Form(1.0),
+    base_contact_area: float = Form(500.0),
+    stability_risk: str = Form("low"),
+    requires_support: bool = Form(False),
+    recommended_support_angle: int = Form(55)
+):
+    try:
+        fake_geometry = {
+            "aspect_ratio": aspect_ratio,
+            "base_contact_area_mm2": base_contact_area,
+            "stability_risk": stability_risk,
+            "overhangs": {
+                "requires_support": requires_support,
+                "recommended_support_angle": recommended_support_angle
+            }
+        }
+        recs = generate_cura_recommendations(
+            geometry=fake_geometry,
+            material=material,
+            quality_goal=goal,
+            extruder_type=extruder,
+            printer=printer
+        )
+        is_k1 = printer.lower() in ("k1", "creality_k1")
+        model_name = "Creality K1" if is_k1 else "Creality Ender 3"
+        prefix = "Creality_K1" if is_k1 else "Ender3"
+        safe_name = f"{prefix}_{material}_{goal.capitalize()}_CrealityPrint"
+        
+        json_content = build_creality_json_profile(
+            recommendations=recs,
+            profile_name=safe_name,
+            printer_model=model_name,
+            material=material
+        )
+        
+        # Save to Downloads folder
+        saved_path = None
+        try:
+            user_profile = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+            downloads_dir = os.path.join(user_profile, "Downloads")
+            if os.path.exists(downloads_dir):
+                target_file_path = os.path.join(downloads_dir, f"{safe_name}.json")
+                with open(target_file_path, "w", encoding="utf-8") as f:
+                    f.write(json_content)
+                saved_path = target_file_path
+        except Exception as save_err:
+            print(f"[!] Warning saving Creality JSON to Downloads: {save_err}")
+            
+        headers = {
+            "Content-Disposition": f'attachment; filename="{safe_name}.json"'
+        }
+        if saved_path:
+            headers["X-Saved-To-Downloads"] = saved_path.replace("\\", "/")
+
+        return Response(
+            content=json_content,
+            media_type="application/json",
+            headers=headers
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al generar perfil Creality: {str(e)}")
 
 @app.get("/api/sample-cube")
 def get_sample_cube():

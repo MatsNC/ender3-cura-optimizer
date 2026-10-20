@@ -1,77 +1,41 @@
-# 🖨️ Ender 3 Cura Profile Optimizer
+# 🖨️ Ender 3 & Creality K1 Cura Profile Optimizer
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![FastAPI](https://img.shields.io/badge/backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![Three.js](https://img.shields.io/badge/3D-Three.js_r128-black.svg)](https://threejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Cura Compatibility](https://img.shields.io/badge/Ultimaker_Cura-5.0_to_5.8+-orange.svg)](https://ultimaker.com/software/ultimaker-cura/)
+[![Standalone Executable](https://img.shields.io/badge/Portable-Windows_.exe-success.svg)](dist/CuraOptimizer.exe)
 
-**Ender 3 Cura Profile Optimizer** es una aplicación web local e interactiva diseñada para analizar archivos 3D (`.stl`), calcular su orientación óptima en el espacio y generar automáticamente un perfil de laminación `.curaprofile` perfectamente calibrado para la **Creality Ender 3 estándar**.
-
-Elimina las conjeturas al laminar: la aplicación diagnostica la geometría de tu pieza, previene fallos típicos de una impresora tipo *bed-slinger* (plataforma móvil en Y) y te entrega un perfil listo para importar en Ultimaker Cura con un solo clic.
-
----
-
-## 🎯 ¿Qué problema resuelve?
-
-Configurar un laminador para la Ender 3 suele ser frustrante para principiantes y demandar tiempo a usuarios avanzados:
-- **Inercia del eje Y (Bed-Slinger):** La Ender 3 mueve toda la cama caliente hacia adelante y hacia atrás. Si imprimes una pieza alta y esbelta con poca base, las aceleraciones del eje Y la despegan a mitad de impresión.
-- **Tubo Bowden largo (~40 cm):** Los valores de retracción genéricos provocan hilos molestos (*stringing*) o atascos térmicos si se retrae en exceso.
-- **Orientación ineficiente del STL:** Rotar la pieza manualmente a ojo suele traducirse en horas de soportes innecesarios, acabados rugosos y desperdicio de filamento.
-- **Incompatibilidad de perfiles de Cura:** Las versiones de Cura (desde 5.0 hasta 5.8+) cambian internamente su número de versión de esquema (`setting_version`), rechazando perfiles generados para otras versiones.
-
-Esta aplicación resuelve todo lo anterior de manera automatizada en segundos.
-
----
-
-## ✨ Características Principales
-
-### 1. 👁️ Visor 3D Interactivo de la Cama Ender 3
-- Renderizado 3D acelerado por hardware con **Three.js**.
-- Representación a escala real del volumen de impresión de la Ender 3: cama texturizada de **220 × 220 mm** con jaula volumétrica de **250 mm de altura**.
-- Controles de órbita (rotar, desplazar y zoom) para inspeccionar la pieza desde cualquier ángulo.
-
-### 2. 🧭 Auto-Orientación Espacial Inteligente
-- Simula y analiza automáticamente las **6 orientaciones canónicas** del modelo ($+Z, -Z, +X, -X, +Y, -Y$).
-- Aplica un algoritmo de optimización multi-criterio ponderado:
-  - **Minimización de voladizos críticos ($>50^\circ$):** Reduce la necesidad de soportes y el tiempo de impresión.
-  - **Maximización del área de contacto con la cama:** Asegura una adhesión firme en la primera capa.
-  - **Optimización del centro de gravedad y altura $Z$:** Reduce el brazo de palanca y el balanceo frente a las sacudidas del eje Y.
-- Botón **"Aplicar Orientación Óptima"** para rotar el modelo en el visor con un solo clic.
-
-### 3. 🧠 Diagnóstico Físico y Motor de Reglas Heurísticas
-- **Comprobación de límites físicos:** Alerta si la pieza excede los $220 \times 220 \times 250\text{ mm}$ o si cabe rotándola $45^\circ$ en diagonal.
-- **Cálculo de volumen y peso real:** Estima los gramos de filamento necesarios considerando la densidad específica del material elegido (PLA, PLA+, PETG, ABS, TPU).
-- **Detección de voladizos severos:** Recomienda automáticamente el uso de *Tree Supports* (soportes en árbol) con ángulos de contacto calculados.
-- **Análisis de esbeltez (Inercia del eje Y):** Si la altura supera 2.5 veces el ancho de base, activa automáticamente *Brim* reforzado y reduce las aceleraciones del eje Y.
-- **Configuración por material y propósito:**
-  - **Materiales:** PLA / PLA+, PETG, ABS, TPU (flexible).
-  - **Prioridades:** Calidad Estándar, Alta Resistencia Mecánica, Rápido (Borrador), o Máximo Detalle.
-
-### 4. ⚙️ Compatibilidad Total con Ultimaker Cura (5.0 a 5.8+)
-- Selector visual de versión de Cura que autoconfigura el `setting_version` exacto:
-  - **Cura 5.0 / 5.1** $\rightarrow$ `setting_version = 20`
-  - **Cura 5.2 / 5.3** $\rightarrow$ `setting_version = 21`
-  - **Cura 5.4 / 5.5** $\rightarrow$ `setting_version = 22`
-  - **Cura 5.6 / 5.7** $\rightarrow$ `setting_version = 23`
-  - **Cura 5.8+** $\rightarrow$ `setting_version = 25`
-  - **Cura 4.x (Legacy)** $\rightarrow$ `setting_version = 19`
-- Selector de definición de máquina de Cura (`creality_base` o `creality_ender3`).
-- Genera archivos `.curaprofile` limpios y sin advertencias de esquema, listos para importar.
-
-### 5. 💾 Descarga Directa
-- Guarda el archivo `.curaprofile` directamente en tu carpeta de **Descargas** de Windows con un solo clic.
+**Ender 3 & Creality K1 Cura Profile Optimizer** es una aplicación interactiva diseñada para analizar archivos 3D (`.stl`), calcular su orientación óptima en el espacio y generar perfiles de laminación `.curaprofile` calibrados para:
+1. **Creality Ender 3:** Cinemática cartesiana tipo *bed-slinger* (cama móvil en Y), extrusión Bowden (o Direct mod) y velocidades estándar (40–60 mm/s).
+2. **Creality K1 / K1 Max:** Cinemática CoreXY de alta velocidad (hasta 300 mm/s), extrusor Direct Drive de doble engranaje, hotend cerámico de alto caudal y cabina cerrada de serie.
 
 ---
 
 ## 🚀 Cómo Ejecutar la Aplicación
 
-### Método 1: Inicio Rápido en Windows (Recomendado)
-Haz doble clic en el archivo:
+### Método 1: Ejecutable Portable Standalone (¡Para cualquier PC sin instalar Python!)
+Si deseas llevar la aplicación a cualquier computadora con Windows sin necesidad de tener instalado Python ni dependencias:
+1. Dirígete a la carpeta `dist/` y ejecuta directamente:
+   ```text
+   dist\CuraOptimizer.exe
+   ```
+2. Para regenerar o compilar el `.exe` tras realizar cambios, simplemente haz doble clic en:
+   ```text
+   compilar_exe.bat
+   ```
+   *El ejecutable levantará el servidor web local y abrirá automáticamente tu navegador predeterminado en `http://127.0.0.1:8000`.*
+
+---
+
+### Método 2: Inicio Rápido en Windows con Entorno Virtual
+Haz doble clic en:
 ```text
 iniciar.bat
 ```
-El script activará el entorno, levantará el servidor local y abrirá automáticamente tu navegador en `http://127.0.0.1:8000`.
+El script creará automáticamente el entorno virtual `.venv` si no existe, instalará dependencias y abrirá la aplicación en tu navegador.
+
 
 ---
 
@@ -115,28 +79,37 @@ Abre tu navegador en: **`http://127.0.0.1:8000`**
 
 ## 📖 Guía de Uso Paso a Paso
 
-1. **Cargar el modelo:** Arrastra tu archivo `.stl` a la zona de carga o haz clic en *"Examinar archivo"*.
-2. **Visualizar y Orientar:**
-   - Observa la pieza en la cama 3D.
-   - En la tarjeta **Orientación Óptima**, revisa el diagnóstico y presiona **"Aplicar Orientación Óptima"** para posicionarla en la mejor cara.
-3. **Seleccionar Parámetros:**
-   - **Material:** Elige PLA, PETG, ABS o TPU.
-   - **Prioridad:** Elige Equilibrado, Máximo Detalle, Rápido o Mecánico.
-   - **Versión de Cura:** Selecciona tu versión instalada (ej. *Cura 5.0 / 5.1* o *Cura 5.4*).
-4. **Analizar:** Haz clic en **"Analizar y Optimizar"**.
-5. **Descargar Perfil:** Revisa las métricas y recomendaciones en pantalla y haz clic en **"Descargar Perfil (.curaprofile)"**.
+1. **Seleccionar la Impresora:** Elige directamente en la tarjeta superior si vas a imprimir en **Creality Ender 3** (Bowden / Cartesiana) o en **Creality K1 / K1 Max** (CoreXY / 300 mm/s).
+2. **Cargar el modelo:** Arrastra tu archivo `.stl` a la zona de carga o prueba los modelos de muestra (*Cubo 20mm* o *Pieza Asimétrica*).
+3. **Visualizar y Orientar:**
+   - Observa la pieza posicionada sobre la cama 3D.
+   - Presiona **"Auto-Orientar"** para encontrar la postura con menor cantidad de voladizos y máxima superficie de contacto.
+4. **Configurar:** Ajusta tu filamento (PLA, PLA+, PETG, TPU, ABS) y tu objetivo de impresión (Equilibrado, Resistencia, Detalle, Rapidez).
+5. **Exportar según tu Laminador:**
+   - **Para Ultimaker Cura:** Haz clic en **"Cura (.curaprofile)"**.
+   - **Para Creality Cloud / Creality Print:** Haz clic en **"Creality Cloud / Print (.json)"** o pulsa **"Copiar"** para llevar los parámetros al portapapeles.
 
 ---
 
-## 📥 Cómo Importar el Perfil en Ultimaker Cura
+## 📥 Cómo Importar el Perfil
 
-1. Abre **Ultimaker Cura** con tu impresora **Creality Ender 3** seleccionada.
-2. En el menú superior, ve a:
-   `Preferencias (Preferences)` ➔ `Configurar Cura... (Configure Cura...)` ➔ `Perfiles (Profiles)`.
-3. Haz clic en el botón **Importar (Import)**.
-4. Selecciona el archivo `.curaprofile` recién descargado (ubicado en tu carpeta de *Descargas*).
-5. Cura te confirmará: *"El perfil se ha importado correctamente"*.
-6. Haz clic en **Activar (Activate)** para que todos los parámetros óptimos queden aplicados a tu laminado.
+### En Ultimaker Cura:
+1. Abre **Ultimaker Cura** con tu impresora seleccionada (**Ender 3** o **Creality K1**).
+2. Ve a `Ajustes` ➔ `Perfil` ➔ `Gestionar perfiles...` ➔ `Importar`.
+3. Selecciona el archivo `.curaprofile` descargado y pulsa **Activar**.
+
+### En Creality Cloud (Web / App):
+1. Entra a [crealitycloud.com](https://www.crealitycloud.com) y ve a **Cloud Slicer**.
+2. Selecciona tu modelo de impresora (**K1** o **Ender 3**) y sube tu archivo `.stl`.
+3. Haz clic en **Importar Perfil** para subir el archivo `.json` descargado, o pulsa **"Copiar"** en este optimizador para verificar/ingresar los valores clave (altura de capa, velocidades, temperaturas y soportes).
+4. Lanza el laminado en la nube y manda a imprimir por WiFi.
+
+### En Creality Print (Software de PC v4 / v5):
+1. Abre **Creality Print**.
+2. En la sección de **Parámetros de Proceso (Process Presets)**, pulsa **Importar**:
+   - En **Creality Print v5** (OrcaSlicer base): importa el archivo `.json`.
+   - En **Creality Print v4** (Cura base): importa el archivo `.curaprofile`.
+3. Haz clic en **Laminar (Slice)**.
 
 ---
 
